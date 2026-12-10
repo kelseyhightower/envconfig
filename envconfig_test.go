@@ -220,22 +220,35 @@ func TestProcess(t *testing.T) {
 }
 
 func TestParseErrorOmitsValue(t *testing.T) {
-	var s struct{ Endpoint url.URL }
 	const token = "test-secret-token"
-	t.Setenv("ENV_CONFIG_ENDPOINT", "https://example.com:bad/path?access_token="+token)
+	const invalidURL = "https://example.com:bad/path?access_token=" + token
+	tests := []struct {
+		field, typeName, value string
+		spec                   interface{}
+	}{
+		{"Endpoint", "url.URL", invalidURL, &struct{ Endpoint url.URL }{}},
+		{"Endpoints", "[]url.URL", "https://example.com," + invalidURL, &struct{ Endpoints []url.URL }{}},
+		{"Headers", "map[string]string", "Authorization Bearer " + token, &struct{ Headers map[string]string }{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.field, func(t *testing.T) {
+			key := "ENV_CONFIG_" + strings.ToUpper(tt.field)
+			t.Setenv(key, tt.value)
 
-	err := Process("env_config", &s)
-	if _, ok := err.(*ParseError); !ok {
-		t.Fatalf("expected ParseError, got %T", err)
-	}
-	msg := err.Error()
-	if strings.Contains(msg, token) {
-		t.Errorf("parse error exposes the access token: %s", msg)
-	}
-	for _, want := range []string{"ENV_CONFIG_ENDPOINT", "Endpoint", "url.URL"} {
-		if !strings.Contains(msg, want) {
-			t.Errorf("expected %q in parse error, got %q", want, msg)
-		}
+			err := Process("env_config", tt.spec)
+			if _, ok := err.(*ParseError); !ok {
+				t.Fatalf("expected ParseError, got %T", err)
+			}
+			msg := err.Error()
+			if strings.Contains(msg, token) {
+				t.Errorf("parse error exposes the access token: %s", msg)
+			}
+			for _, want := range []string{key, tt.field, tt.typeName} {
+				if !strings.Contains(msg, want) {
+					t.Errorf("expected %q in parse error, got %q", want, msg)
+				}
+			}
+		})
 	}
 }
 
