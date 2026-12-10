@@ -24,6 +24,7 @@ var acronymRegexp = regexp.MustCompile("([A-Z]+)([A-Z][^A-Z]+)")
 
 // A ParseError occurs when an environment variable cannot be converted to
 // the type required by a struct field during assignment.
+// Value and Err may contain sensitive input and are omitted from the error message.
 type ParseError struct {
 	KeyName   string
 	FieldName string
@@ -45,7 +46,7 @@ type Setter interface {
 }
 
 func (e *ParseError) Error() string {
-	return fmt.Sprintf("envconfig.Process: assigning %[1]s to %[2]s: converting '%[3]s' to type %[4]s. details: %[5]s", e.KeyName, e.FieldName, e.Value, e.TypeName, e.Err)
+	return fmt.Sprintf("envconfig.Process: assigning %s to %s: cannot convert value to type %s", e.KeyName, e.FieldName, e.TypeName)
 }
 
 // varInfo maintains information about the configuration variable

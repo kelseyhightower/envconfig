@@ -219,6 +219,26 @@ func TestProcess(t *testing.T) {
 	}
 }
 
+func TestParseErrorOmitsValue(t *testing.T) {
+	var s struct{ Endpoint url.URL }
+	const token = "test-secret-token"
+	t.Setenv("ENV_CONFIG_ENDPOINT", "https://example.com:bad/path?access_token="+token)
+
+	err := Process("env_config", &s)
+	if _, ok := err.(*ParseError); !ok {
+		t.Fatalf("expected ParseError, got %T", err)
+	}
+	msg := err.Error()
+	if strings.Contains(msg, token) {
+		t.Errorf("parse error exposes the access token: %s", msg)
+	}
+	for _, want := range []string{"ENV_CONFIG_ENDPOINT", "Endpoint", "url.URL"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("expected %q in parse error, got %q", want, msg)
+		}
+	}
+}
+
 func TestParseErrorBool(t *testing.T) {
 	var s Specification
 	os.Clearenv()
