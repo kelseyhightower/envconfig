@@ -304,7 +304,10 @@ func processField(value string, field reflect.Value) error {
 	case reflect.Slice:
 		sl := reflect.MakeSlice(typ, 0, 0)
 		if typ.Elem().Kind() == reflect.Uint8 {
-			sl = reflect.ValueOf([]byte(value))
+			sl = reflect.MakeSlice(typ, len(value), len(value))
+			for i := 0; i < len(value); i++ {
+				sl.Index(i).SetUint(uint64(value[i]))
+			}
 		} else if strings.TrimSpace(value) != "" {
 			vals := strings.Split(value, ",")
 			sl = reflect.MakeSlice(typ, len(vals), len(vals))

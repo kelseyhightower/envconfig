@@ -862,3 +862,23 @@ func BenchmarkGatherInfo(b *testing.B) {
 		gatherInfo("env_config", &s)
 	}
 }
+
+type namedByte byte
+
+func TestProcessNamedByteSlice(t *testing.T) {
+	t.Setenv("NAMEDBYTE_RAW", "hello")
+	t.Setenv("NAMEDBYTE_PTR", "world")
+	var s struct {
+		Raw []namedByte
+		Ptr *[]namedByte
+	}
+	if err := Process("namedbyte", &s); err != nil {
+		t.Fatalf("Process: %v", err)
+	}
+	if string(s.Raw) != "hello" {
+		t.Errorf("expected %q, got %q", "hello", string(s.Raw))
+	}
+	if s.Ptr == nil || string(*s.Ptr) != "world" {
+		t.Errorf("expected pointer to %q, got %v", "world", s.Ptr)
+	}
+}
